@@ -2,20 +2,21 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { CircleUserRound } from 'lucide-react';
 
 export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
     <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between ">        
         <Link href="/" className="flex items-center gap-2 text-xl font-bold text-gray-900">
           <span className="text-2xl">🎧</span>
           <span>GadgetStore<span className="text-blue-600">3D</span></span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
+        <div className=" md:flex items-center gap-8 text-sm font-medium text-gray-600">
+          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
           <Link href="/" className="hover:text-blue-600 transition">Home</Link>
           <Link href="/products" className="hover:text-blue-600 transition">Products</Link>
           <Link href="/categories" className="hover:text-blue-600 transition">Categories</Link>
@@ -28,9 +29,7 @@ export default function Navbar() {
             aria-label="Account"
             className="p-2 text-gray-600 hover:text-blue-600 hover:bg-gray-100 rounded-full transition"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
+            <CircleUserRound />
           </Link>
 
           <button
@@ -52,6 +51,9 @@ export default function Navbar() {
           </button>
 
         </div>
+
+       </div>
+
       </div>
 
       {/* 4. Mobile Menu Dropdown */}
