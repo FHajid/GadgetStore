@@ -1,64 +1,141 @@
-// components/SimpleAuth.jsx
-'use client'
+'use client';
 
-import { useState } from 'react'
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { supabase } from '../../../lib/supabase';
 
-export default function SimpleAuth() {
-  const [isLogin, setIsLogin] = useState(true)
+export default function LoginPage() {
+  const router = useRouter();
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    if (isSignUp) {
+      const { error: signUpError } = await supabase.auth.signUp({
+        email,
+        password,
+      });
+
+      if (signUpError) {
+        setError(signUpError.message);
+        setLoading(false);
+        return;
+      }
+
+      // New accounts default to 'customer' via your Supabase trigger
+      router.push('/');
+      router.refresh();
+      return;
+    }
+
+    // Sign in existing user
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (signInError || !data.user) {
+      setError(signInError?.message || 'Invalid email or password');
+      setLoading(false);
+      return;
+    }
+
+    // Check role in profiles table and redirect accordingly
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', data.user.id)
+      .single();
+
+    if (profile?.role === 'admin') {
+      router.push('/admin');
+    } else {
+      router.push('/');
+    }
+    router.refresh();
+  };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-sm">
-        <h2 className="text-2xl font-bold text-center mb-6 text-black">
-          {isLogin ? 'Login' : 'Sign Up'}
-        </h2>
-        
-        <form className="space-y-4">
-          {!isLogin && (
+    <main className="min-h-[calc(100vh-64px)] flex items-center justify-center p-4 bg-slate-50">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {isSignUp ? 'Create an Account' : 'Welcome Back'}
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            {isSignUp
+              ? 'Sign up to buy 3D gadgets and track orders'
+              : 'Sign in to your GadgetStore account'}
+          </p>
+        </div>
+
+        {error && (
+          <div className="text-sm text-red-600 bg-red-50 border border-red-200 p-3 rounded-lg">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">
+              Email
+            </label>
             <input
-              type="text"
-              placeholder="Full Name"
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
+              type="email"
+              required
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
-          )}
-          
-          <input
-            type="email"
-            placeholder="Email"
-            className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
-          />
-          
-          <input
-            type="password"
-            placeholder="Password"
-            className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
-          />
-          
-          {!isLogin && (
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">
+              Password
+            </label>
             <input
               type="password"
-              placeholder="Confirm Password"
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
+              required
+              minLength={6}
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
-          )}
-          
+          </div>
+
           <button
             type="submit"
-            className="w-full bg-orange-500 text-white py-2 rounded-lg hover:bg-orange-700 transition"
+            disabled={loading}
+            className="w-full bg-blue-600 text-white font-semibold py-2.5 rounded-lg hover:bg-blue-700 transition disabled:opacity-50 cursor-pointer"
           >
-            {isLogin ? 'Login' : 'Create Account'}
+            {loading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}
           </button>
         </form>
-        
-        <div className="mt-6 text-center">
+
+        <div className="text-center pt-2 border-t border-slate-100">
           <button
-            onClick={() => setIsLogin(!isLogin)}
-            className="text-blue-600 hover:underline"
+            type="button"
+            onClick={() => {
+              setIsSignUp(!isSignUp);
+              setError('');
+            }}
+            className="text-sm text-slate-600 hover:text-blue-600 font-medium cursor-pointer"
           >
-            {isLogin ? "Don't have an account? Sign Up" : "Already have an account? Login"}
+            {isSignUp
+              ? 'Already have an account? Sign In'
+              : "Don't have an account? Sign Up"}
           </button>
         </div>
       </div>
-    </div>
-  )
+    </main>
+  );
 }

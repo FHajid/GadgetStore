@@ -1,87 +1,106 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CircleUserRound } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import type { User } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
 
 export default function Navbar() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadSession = async () => {
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      setUser(currentUser);
+
+      if (currentUser) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', currentUser.id)
+          .single();
+        setRole(profile?.role ?? 'customer');
+      } else {
+        setRole(null);
+      }
+    };
+
+    loadSession();
+
+    // Update navbar immediately on login or logout
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (_event, session) => {
+        const activeUser = session?.user ?? null;
+        setUser(activeUser);
+
+        if (activeUser) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', activeUser.id)
+            .single();
+          setRole(profile?.role ?? 'customer');
+        } else {
+          setRole(null);
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push('/auth/login');
+    router.refresh();
+  };
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between ">        
-        <Link href="/" className="flex items-center gap-2 text-xl font-bold text-gray-900">
-          <span className="text-2xl">🎧</span>
-          <span>GadgetStore<span className="text-blue-600">3D</span></span>
+    <nav className="sticky top-0 z-40 h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
+      {/* Brand Logo */}
+      <Link href="/" className="text-xl font-bold tracking-tight text-slate-900">
+        Gadget<span className="text-blue-600">Store</span>
+      </Link>
+
+      {/* Navigation & Auth Actions */}
+      <div className="flex items-center gap-4">
+        <Link href="/" className="text-sm font-medium text-slate-600 hover:text-slate-900">
+          Store
         </Link>
 
-        <div className=" md:flex items-center gap-8 text-sm font-medium text-gray-600">
-          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
-          <Link href="/" className="hover:text-blue-600 transition">Home</Link>
-          <Link href="/products" className="hover:text-blue-600 transition">Products</Link>
-          <Link href="/categories" className="hover:text-blue-600 transition">Categories</Link>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-4">
-          
-          <Link 
-            href="/auth/login" 
-            aria-label="Account"
-            className="p-2 text-gray-600 hover:text-blue-600 hover:bg-gray-100 rounded-full transition"
+        {role === 'admin' && (
+          <Link
+            href="/admin"
+            className="text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-lg hover:bg-amber-200 transition"
           >
-            <CircleUserRound />
+            Admin Panel
           </Link>
+        )}
 
-          <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-label="Toggle Navigation Menu"
-            className="md:hidden p-2 text-gray-600 hover:text-blue-600 hover:bg-gray-100 rounded-lg transition"
+        {user ? (
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline text-xs text-slate-500">
+              {user.email}
+            </span>
+            <button
+              onClick={handleLogout}
+              className="text-sm font-medium border border-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+            >
+              Logout
+            </button>
+          </div>
+        ) : (
+          <Link
+            href="/auth/login"
+            className="text-sm font-semibold bg-blue-600 text-white px-4 py-1.5 rounded-lg hover:bg-blue-700 transition"
           >
-            {isMenuOpen ? (
-              // "X" Close Icon
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            ) : (
-              // Hamburger Icon
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            )}
-          </button>
-
-        </div>
-
-       </div>
-
+            Login
+          </Link>
+        )}
       </div>
-
-      {/* 4. Mobile Menu Dropdown */}
-      {isMenuOpen && (
-        <div className="md:hidden bg-white border-t border-gray-100 px-4 pt-2 pb-4 space-y-2">
-          <Link 
-            href="/" 
-            onClick={() => setIsMenuOpen(false)}
-            className="block py-2 text-gray-700 hover:text-blue-600 font-medium"
-          >
-            Home
-          </Link>
-          <Link 
-            href="/products" 
-            onClick={() => setIsMenuOpen(false)}
-            className="block py-2 text-gray-700 hover:text-blue-600 font-medium"
-          >
-            Products
-          </Link>
-          <Link 
-            href="/categories" 
-            onClick={() => setIsMenuOpen(false)}
-            className="block py-2 text-gray-700 hover:text-blue-600 font-medium"
-          >
-            Categories
-          </Link>
-        </div>
-      )}
     </nav>
   );
 }
