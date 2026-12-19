@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
+import Link from 'next/link';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -84,7 +85,7 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">
+            <label className="block text-xs font-semibold uppercase mb-1 text-slate-600">
               Email
             </label>
             <input
@@ -93,7 +94,7 @@ export default function LoginPage() {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-950"
             />
           </div>
 
@@ -108,7 +109,7 @@ export default function LoginPage() {
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-950"
             />
           </div>
 
@@ -128,12 +129,18 @@ export default function LoginPage() {
               setIsSignUp(!isSignUp);
               setError('');
             }}
-            className="text-sm text-slate-600 hover:text-blue-600 font-medium cursor-pointer"
+            className="text-sm text-slate-600 hover:text-blue-600  font-medium cursor-pointer"
           >
             {isSignUp
               ? 'Already have an account? Sign In'
               : "Don't have an account? Sign Up"}
           </button>
+        </div>
+
+        <div>
+        <Link href="/" className="text-sm text-slate-600 hover:text-blue-600 hover:underline-offset-2 hover:underline font-medium cursor-pointer justify-center flex ">
+          Back to home
+        </Link>
         </div>
       </div>
     </main>
